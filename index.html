@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SHPH Smart Appoint - บริการแจ้งเตือนนัดหมายผ่าน LINE</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script src="./config.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap');
+    :root {
+      --brand-deep: #4a0d67;
+      --gradient-royal: linear-gradient(110deg, #52007a 0%, #7e0aa1 52%, #a916b8 100%);
+      --gradient-gold: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+      --canvas: #f9f7fb;
+      --surface: #ffffff;
+      --border: #e7ddf0;
+      --ink: #26093a;
+      --muted: #584c66;
+      --primary: #a21caf;
+      --primary-hover: #7e0aa1;
+      --primary-soft: #faf0ff;
+      --primary-border: #d8b4fe;
+      --gold: #d97706;
+      --gold-bright: #fde047;
+      --gold-ink: #9a7411;
+      --gold-soft: #fef9c3;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px 14px 36px;
+      font-family: 'Sarabun', system-ui, sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .hero {
+      background: var(--gradient-royal);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 20px 18px;
+      border: 1px solid rgba(253, 224, 71, 0.45);
+      box-shadow: 0 10px 26px rgba(38, 9, 58, 0.16);
+    }
+    .hero-tag { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; color: var(--gold-bright); }
+    .hero h1 { margin: 4px 0 4px; font-size: 21px; }
+    .hero p { margin: 0; font-size: 13px; opacity: 0.92; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 17px; color: var(--ink); }
+    .meta { font-size: 13px; color: var(--muted); }
+    .hidden { display: none !important; }
+    .badge {
+      display: inline-flex;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .badge-primary { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); }
+    .badge-gold { background: var(--gold-soft); color: var(--gold-ink); border-color: #fcd34d; }
+    .badge-ok { background: var(--ok-soft); color: var(--ok); border-color: #86efac; }
+    .ui-radio-group { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .ui-radio-opt {
+      display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+      padding: 8px 13px; border-radius: 12px; border: 1px solid var(--border);
+      background: #ffffff; color: var(--ink); font-family: inherit; font-size: 14px; cursor: pointer;
+    }
+    .ui-radio-opt::before {
+      content: ''; width: 15px; height: 15px; border-radius: 50%;
+      border: 2px solid var(--muted); flex-shrink: 0;
+    }
+    .ui-radio-opt[aria-checked="true"] {
+      background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 700;
+    }
+    .ui-radio-opt[aria-checked="true"]::before {
+      border-color: var(--primary); box-shadow: inset 0 0 0 4px var(--primary);
+    }
+    .btn {
+      width: 100%; min-height: 46px; border-radius: 12px; border: 1px solid transparent;
+      font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--gradient-gold); color: var(--ink); border-color: #eab308; }
+    .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #fef08a 0%, #eab308 100%); }
+    .btn-danger-outline {
+      width: auto; min-height: 36px; padding: 6px 12px; font-size: 13px;
+      background: #ffffff; color: var(--danger); border-color: #fca5a5;
+    }
+    .alert {
+      padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 600;
+      border: 1px solid var(--border);
+    }
+    .alert-ok { background: var(--ok-soft); border-color: #86efac; color: var(--ok); }
+    .alert-err { background: var(--danger-soft); border-color: #fca5a5; color: var(--danger); }
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .item {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .item-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .consent-box {
+      display: flex; align-items: flex-start; gap: 10px; padding: 12px;
+      border-radius: 12px; background: var(--gold-soft); border: 1px solid #fcd34d;
+      color: var(--gold-ink); font-size: 13px; margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <div class="hero-tag" id="liff-hospital-name">SHPH Smart Appoint</div>
+      <h1>ระบบแจ้งเตือนนัดหมายสุขภาพ</h1>
+      <p>รับแจ้งเตือนนัดวัคซีน คลินิก NCD และกิจกรรมสุขภาพสำหรับทุกคนในครอบครัว</p>
+    </header>
+
+    <div id="liff-status-banner" class="alert hidden" role="status" aria-live="polite"></div>
+
+    <section id="liff-loading" class="card">
+      <div class="meta">กำลังยืนยันตัวตนบัญชี LINE อย่างปลอดภัย...</div>
+    </section>
+
+    <!-- QR Caregiver Binding Section -->
+    <section id="liff-bind-section" class="card hidden">
+      <h2>ยืนยันการผูกบัญชีรับแจ้งเตือน</h2>
+      <div id="bind-person-summary" class="item" style="margin-bottom:12px"></div>
+      <div class="meta">ระบุความสัมพันธ์ของท่านกับผู้รับบริการรายนี้</div>
+      <div class="ui-radio-group" role="radiogroup" id="bind-rel-group">
+        <button type="button" class="ui-radio-opt" role="radio" aria-checked="true" data-rel="SELF">ตนเอง</button>
+        <button type="button" class="ui-radio-opt" role="radio" aria-checked="false" data-rel="CHILD">บุตร / หลาน</button>
+        <button type="button" class="ui-radio-opt" role="radio" aria-checked="false" data-rel="PARENT">บิดา / มารดา</button>
+        <button type="button" class="ui-radio-opt" role="radio" aria-checked="false" data-rel="RELATIVE">ญาติ / ผู้ดูแล</button>
+        <button type="button" class="ui-radio-opt" role="radio" aria-checked="false" data-rel="VHV_CAREGIVER">อสม. ผู้ดูแล</button>
+      </div>
+      <label class="consent-box">
+        <input type="checkbox" id="bind-consent-chk">
+        <span>ข้าพเจ้ายินยอมให้หน่วยบริการส่งข้อความแจ้งเตือนวันเวลานัดหมายและคำแนะนำการเตรียมตัวผ่าน LINE บัญชีนี้ โดยสามารถกดยกเลิกการรับแจ้งเตือนได้เองทุกเมื่อ</span>
+      </label>
+      <button type="button" id="bind-submit-btn" class="btn btn-primary" disabled>ยืนยันผูกบัญชีรับแจ้งเตือน</button>
+    </section>
+
+    <!-- Linked Family Members & PDPA Self-Unlink -->
+    <section id="liff-members-section" class="card hidden">
+      <div class="item-row" style="margin-bottom:10px">
+        <h2 style="margin:0">สมาชิกในครอบครัวที่ผูกไว้</h2>
+        <span class="badge badge-gold">จัดการสิทธิ์ PDPA</span>
+      </div>
+      <div id="liff-members-list" class="list"></div>
+    </section>
+
+    <!-- Upcoming Safe Appointments -->
+    <section id="liff-appts-section" class="card hidden">
+      <h2>รายการนัดหมายที่กำลังจะถึง</h2>
+      <div id="liff-appts-list" class="list"></div>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
